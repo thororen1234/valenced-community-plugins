@@ -77,6 +77,11 @@ export default plugin<{ jsonStorage: Settings }>({
 		const ChannelStore = Stores.ChannelStore as ChannelStore
 
 		const pushBadges = () => {
+			if (jsonStorage.cache?.hideInChat) {
+				clearBadges()
+				return
+			}
+
 			const badges: Record<string, [number, number]> = {}
 			for (const [userId, streak] of Object.entries(streaks.getState()))
 				if (streak.count >= 1)

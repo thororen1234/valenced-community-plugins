@@ -16,7 +16,7 @@ import type { PluginSettingsComponent } from '@valenced/plugins/types'
 import type { ComponentProps } from 'react'
 import type { Settings } from './store'
 
-const { Stack, TableRow, TableRowGroup, TextInput } = Design
+const { Stack, TableRow, TableRowGroup, TableSwitchRow, TextInput } = Design
 
 type Props = ComponentProps<PluginSettingsComponent<{ jsonStorage: Settings }>>
 
@@ -58,6 +58,13 @@ export default function SettingsComponent({
 						disabled={busy}
 						onPress={loggedIn ? logout : login}
 						arrow
+					/>
+					<TableSwitchRow
+						label="Hide in chat"
+						value={settings?.hideInChat ?? false}
+						onValueChange={(hideInChat: boolean) => {
+							storage.set({ hideInChat })
+						}}
 					/>
 				</TableRowGroup>
 				<Stack>
