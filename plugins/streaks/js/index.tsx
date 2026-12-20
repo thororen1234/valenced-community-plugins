@@ -5,7 +5,7 @@ import { withName, withProps } from '@valenced/modules/finders/filters'
 import { after } from '@valenced/patcher'
 import { getErrorStack } from '@valenced/utils/error'
 import { processColor } from 'react-native'
-import { setHTTP } from './auth'
+import { http, setHTTP } from './auth'
 import { patchDMList } from './dms'
 import { clearBadges, putAuthors, setBadges } from './native'
 import SettingsComponent from './settings'
@@ -37,6 +37,7 @@ interface MessageRow {
 	type?: number
 	message?: {
 		id?: string
+		channelId?: string
 		authorId?: string
 	}
 }
@@ -52,8 +53,14 @@ interface Message {
 	state?: string
 }
 
+interface Entry {
+	key: string
+	self: boolean
+	dm: boolean
+}
+
 const MessageRowType = 1
-const MaxSentAuthors = 2000
+const MaxRegistered = 2000
 
 type ChannelStore = DiscordModules.Flux.Store<{
 	getChannel(id: string): Channel | undefined
@@ -66,14 +73,8 @@ export default plugin<{ jsonStorage: Settings }>({
 		default: DefaultSettings,
 	},
 	start({ cleanup, jsonStorage, plugin }) {
-		if (plugin.startedLate) {
-			plugin.requireReload()
-			return
-		}
-
 		setStorage(jsonStorage)
 
-		let http: HTTP | undefined
 		const ChannelStore = Stores.ChannelStore as ChannelStore
 
 		const pushBadges = () => {
@@ -208,7 +209,25 @@ export default plugin<{ jsonStorage: Settings }>({
 		Dispatcher.subscribe('CONNECTION_OPEN', onConnectionOpen)
 		Dispatcher.subscribe('MESSAGE_CREATE', onMessageCreate as never)
 
-		const sentAuthors = new Set<string>()
+		const registered = new Map<string, Entry>()
+		const authorFor = ({ key, self, dm }: Entry) => {
+			const settings = { ...DefaultSettings, ...jsonStorage.cache }
+			if (self && !settings.showOnSelf) return ''
+			if (!dm && !settings.showOutsideDMs) return ''
+			return key
+		}
+
+		let shown = ''
+		const onSettings = () => {
+			pushBadges()
+			const settings = { ...DefaultSettings, ...jsonStorage.cache }
+			const next = `${settings.showOnSelf}:${settings.showOutsideDMs}`
+			if (next === shown) return
+			shown = next
+			const authors: Record<string, string> = {}
+			for (const [id, entry] of registered) authors[id] = authorFor(entry)
+			if (registered.size) putAuthors(authors)
+		}
 
 		cleanup(
 			() => {
@@ -220,30 +239,38 @@ export default plugin<{ jsonStorage: Settings }>({
 				clearBadges()
 			},
 			streaks.subscribe(pushBadges),
-			jsonStorage.subscribe(pushBadges),
+			jsonStorage.subscribe(onSettings),
 			getModules(withProps<{ HTTP: HTTP }>('HTTP'), exports => {
-				http = exports.HTTP
 				setHTTP(exports.HTTP)
 				load()
 			}),
-			// modules/messages/native/renderer/RowGenerator.tsx
 			getModules(withName<RowManager>('RowManager'), ({ prototype }) => {
 				cleanup(
 					after(prototype, 'generate', row => {
 						const message = row?.type === MessageRowType ? row.message : null
-						if (
-							!message?.id ||
-							!message.authorId ||
-							sentAuthors.has(message.id)
-						)
+						if (!message?.id || !message.authorId || registered.has(message.id))
 							return row
-						if (!(message.authorId in streaks.getState())) return row
 
-						if (sentAuthors.size >= MaxSentAuthors) sentAuthors.clear()
-						sentAuthors.add(message.id)
+						const channel = message.channelId
+							? ChannelStore.getChannel(message.channelId)
+							: undefined
+						const dm = !!channel?.isDM()
+						const self = message.authorId === currentUserId()
+						const key = self
+							? dm
+								? channel?.recipients[0]
+								: undefined
+							: message.authorId
+						if (!key || !(key in streaks.getState())) return row
+
+						if (registered.size >= MaxRegistered) registered.clear()
+						const entry = { key, self, dm }
+						registered.set(message.id, entry)
+						const author = authorFor(entry)
+						if (!author) return row
 
 						try {
-							putAuthors({ [message.id]: message.authorId })
+							putAuthors({ [message.id]: author })
 						} catch (e) {
 							plugin.reportError(
 								`Failed to send message author: ${getErrorStack(e)}`,
@@ -256,9 +283,6 @@ export default plugin<{ jsonStorage: Settings }>({
 			}),
 			patchDMList(cleanup),
 		)
-	},
-	stop({ plugin }) {
-		plugin.requireReload()
 	},
 	SettingsComponent,
 })

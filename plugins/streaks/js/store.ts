@@ -22,11 +22,16 @@ export interface Colors {
 export interface Settings {
 	tokens: Record<string, string>
 	colors: Colors
+	showOnSelf: boolean
+	showOutsideDMs: boolean
 	hideInChat: boolean
 }
 
 export const DefaultSettings: Settings = {
 	tokens: {},
+	showOnSelf: false,
+	showOutsideDMs: true,
+	hideInChat: false,
 	colors: {
 		elite: '#9b39fe',
 		diamond: '#f7409c',
@@ -36,7 +41,6 @@ export const DefaultSettings: Settings = {
 		bronze: '#b08d57',
 		default: '#f59e0b',
 	},
-	hideInChat: false,
 }
 
 export const Tiers: [keyof Colors, number, string][] = [

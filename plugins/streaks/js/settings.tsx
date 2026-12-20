@@ -25,6 +25,10 @@ export default function SettingsComponent({
 }: Props) {
 	const settings = storage.use()
 	const colors = { ...DefaultSettings.colors, ...settings?.colors }
+	const { showOnSelf, showOutsideDMs, hideInChat } = {
+		...DefaultSettings,
+		...settings,
+	}
 	const id = currentUserId()
 	const loggedIn = !!(id && settings?.tokens?.[id])
 	const [busy, setBusy] = useState(false)
@@ -59,12 +63,22 @@ export default function SettingsComponent({
 						onPress={loggedIn ? logout : login}
 						arrow
 					/>
+				</TableRowGroup>
+				<TableRowGroup>
 					<TableSwitchRow
 						label="Hide in chat"
-						value={settings?.hideInChat ?? false}
-						onValueChange={(hideInChat: boolean) => {
-							storage.set({ hideInChat })
-						}}
+						value={hideInChat}
+						onValueChange={hideInChat => storage.set({ hideInChat })}
+					/>
+					<TableSwitchRow
+						label="Show on your own messages"
+						value={showOnSelf}
+						onValueChange={showOnSelf => storage.set({ showOnSelf })}
+					/>
+					<TableSwitchRow
+						label="Show outside DMs"
+						value={showOutsideDMs}
+						onValueChange={showOutsideDMs => storage.set({ showOutsideDMs })}
 					/>
 				</TableRowGroup>
 				<Stack>
