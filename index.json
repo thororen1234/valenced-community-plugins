@@ -153,7 +153,7 @@
       ],
       "icon": "FireIcon",
       "channels": {
-        "latest": "1.0.2"
+        "latest": "1.0.3"
       },
       "versions": {
         "1.0.0": {
@@ -186,6 +186,19 @@
           "url": "https://thororen1234.github.io/valenced-community-plugins/pool/thororen.streaks@1.0.2.zip",
           "sha256": "0606e618e0f3b6b87275284e2629e2d717b9e1f953aab2b4301647fdeb23e4ae",
           "size": 18269,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.3": {
+          "url": "https://thororen1234.github.io/valenced-community-plugins/pool/thororen.streaks@1.0.3.zip",
+          "sha256": "730c52b3a9ee7ac7f40133a01d0a18674924487fa5f72f11f7c4126127253939",
+          "size": 20954,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
